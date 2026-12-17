@@ -422,6 +422,7 @@ impl Workbench {
 
 
     /// tasks.json of each folder through the configuration service (`.vscode/` and `.rscode/`), then
+    /// `_computeWorkspaceFileTasks`: the workspace file under its first folder, then
     /// `_computeUserTasks`: the profile's tasks.json in the first folder, or the user home in an empty window.
     pub(super) fn configured_tasks(&mut self) -> Vec<Task> {
         let workspace_file = self.workspace().and_then(|workspace| workspace.file.clone());
@@ -429,7 +430,6 @@ impl Workbench {
         let mut tasks = Vec::new();
         for folder in &folders {
             let inspected = self.settings.lock().unwrap().configuration.inspect("tasks", &config::configuration::Overrides { resource: Some(folder), override_identifier: None });
-            // In a single-folder window (no `.code-workspace` file), the folder's tasks.json lives in the workspace layer.
             // In a multi-root workspace, read only each folder's own tasks.json here and parse workspace-file tasks once below.
             let config = if workspace_file.is_some() { inspected.workspace_folder.value } else { inspected.workspace_folder.value.or(inspected.workspace.value) };
             let Some(config) = config else { continue };
@@ -1363,6 +1363,7 @@ mod tests {
         let folder_b = dir.join("b");
         std::fs::create_dir_all(folder_a.join(".vscode")).unwrap();
         std::fs::create_dir_all(&folder_b).unwrap();
+        std::fs::create_dir_all(dir.join("c")).unwrap();
         std::fs::write(
             folder_a.join(".vscode/tasks.json"),
             r#"{ "version": "2.0.0", "tasks": [{ "label": "folder-a-task", "type": "shell", "command": "echo a" }] }"#,
@@ -1372,7 +1373,7 @@ mod tests {
         std::fs::write(
             &workspace_file,
             r#"{
-                "folders": [{ "path": "a" }, { "path": "b" }],
+                "folders": [{ "path": "a" }, { "path": "b" }, { "path": "c" }],
                 "tasks": {
                     "version": "2.0.0",
                     "tasks": [{ "label": "workspace-task", "type": "shell", "command": "echo ws" }]

@@ -124,9 +124,12 @@ fn execute_document_highlights_falls_back_to_the_textual_provider(cx: &mut TestA
 fn word_highlight_trigger_command_refreshes_highlights(cx: &mut TestAppContext) {
     let (workbench, cx, receiver, _) = open(cx, "highlights-trigger", "foo\nbar foo\n");
     workbench.update(cx, |workbench, _| workbench.language_features.register(REGISTER, vec![json!(9), json!("*")]));
-    let outcome = workbench.update_in(cx, |workbench, window, cx| workbench.execute_command("editor.action.wordHighlight.trigger", vec![], window, cx));
-    assert!(matches!(outcome, Outcome::Done(Ok(_))));
-    cx.run_until_parked();
+    run(&workbench, cx, "editor.action.wordHighlight.trigger");
     answer(&receiver, "$provideDocumentHighlights", json!([{ "range": range(1, 1, 4), "kind": 2 }, { "range": range(2, 5, 8), "kind": 1 }]), cx);
     assert_eq!(highlights(&workbench, cx), [(0, 0..3), (1, 4..7)]);
+
+    // Trigger again inside an existing highlight. The provider's new answer must replace the old ranges.
+    run(&workbench, cx, "editor.action.wordHighlight.trigger");
+    answer(&receiver, "$provideDocumentHighlights", json!([{ "range": range(2, 5, 8), "kind": 1 }]), cx);
+    assert_eq!(highlights(&workbench, cx), [(1, 4..7)]);
 }

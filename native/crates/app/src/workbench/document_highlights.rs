@@ -54,6 +54,18 @@ impl Workbench {
             .detach();
             Outcome::Pending(receiver)
         });
+        // `WordHighlightTriggerAction` (wordHighlighter.ts): trigger a fresh word highlight query at the active cursor.
+        self.commands.register("editor.action.wordHighlight.trigger", |workbench, _, window, cx| {
+            workbench.document_highlights.key = None;
+            workbench.document_highlights.ranges.clear();
+            workbench.document_highlights.has_query = true;
+            if let Some(editor) = workbench.editors.active_mut() {
+                editor.refresh_highlights();
+            }
+            workbench.refresh_document_highlights(window, cx);
+            cx.notify();
+            Outcome::done()
+        });
     }
 
     /// `getOccurrencesAtPosition` over the extension providers: `None` when none serves the model; the future gives
